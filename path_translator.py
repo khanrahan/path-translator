@@ -2,13 +2,13 @@ r"""
 Script Name: Path Translator
 Written By: Kieran Hanrahan
 
-Script Version: 2.1.1
+Script Version: 2.1.2
 Flame Version: 2025
 
 URL: http://www.github.com/khanrahan/path-translator
 
 Creation Date: 02.10.24
-Update Date: 01.19.26
+Update Date: 05.18.26
 
 Description:
 
@@ -47,7 +47,7 @@ import flame
 from PySide6 import QtCore, QtGui, QtWidgets
 
 TITLE = 'Path Translator'
-VERSION_INFO = (2, 1, 1)
+VERSION_INFO = (2, 1, 2)
 VERSION = '.'.join([str(num) for num in VERSION_INFO])
 TITLE_VERSION = f'{TITLE} v{VERSION}'
 MESSAGE_PREFIX = '[PYTHON]'
@@ -1264,9 +1264,11 @@ class PathTranslator:
 
     def get_clipboard_enabled(self):
         """Return whether to load path from clipboard for first preset."""
-        return (self.settings.get_preset_names() and
-                self.settings.load_preset_by_index_element(
-                    0, 'clipboard_contents') == 'true')
+        clipboard_enabled = False
+        if self.settings.get_preset_names():
+            clipboard_enabled = self.settings.load_preset_by_index_element(
+                0, 'clipboard_contents') == 'true'
+        return clipboard_enabled
 
     def load_path(self):
         """Load the input path from the clipboard contents or empty str."""
