@@ -1264,9 +1264,11 @@ class PathTranslator:
 
     def get_clipboard_enabled(self):
         """Return whether to load path from clipboard for first preset."""
-        return (self.settings.get_preset_names() and
-                self.settings.load_preset_by_index_element(
-                    0, 'clipboard_contents') == 'true')
+        clipboard_enabled = False
+        if self.settings.get_preset_names():
+            clipboard_enabled = self.settings.load_preset_by_index_element(
+                0, 'clipboard_contents') == 'true'
+        return clipboard_enabled
 
     def load_path(self):
         """Load the input path from the clipboard contents or empty str."""
