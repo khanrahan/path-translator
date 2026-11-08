@@ -1,6 +1,6 @@
 [project]
 name = "path-translator"
-version = "2.1.2"
+version = "3.0.0"
 requires-python = ">=3.11"  # Flame 2025 uses Python 3.11
 
 [project.optional-dependencies]

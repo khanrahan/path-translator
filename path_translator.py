@@ -2,13 +2,13 @@ r"""
 Script Name: Path Translator
 Written by: Kieran Hanrahan
 
-Script Version: 2.1.2
+Script Version: 3.0.0
 Flame Version: 2025
 
 URL: http://www.github.com/khanrahan/path-translator
 
 Creation Date: 02.10.24
-Update Date: 05.18.26
+Update Date: 12.19.26
 
 Description:
 
@@ -60,7 +60,7 @@ from path_translator_window_main import WindowMain
 from path_translator_window_save_preset import WindowSavePreset
 
 TITLE = 'Path Translator'
-VERSION_INFO = (2, 1, 2)
+VERSION_INFO = (3, 0, 0)
 VERSION = '.'.join([str(num) for num in VERSION_INFO])
 TITLE_VERSION = f'{TITLE} v{VERSION}'
 MESSAGE_PREFIX = '[PYTHON]'
