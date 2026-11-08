@@ -213,39 +213,43 @@ class PathTranslator:
         """Triggered when the Save button the Presets line is pressed."""
         main = self._windows['main']
         self._windows['save'].name = main.preset
-        if self._windows['save'].exec() == QtWidgets.QDialog.Accepted:
-            preset = PresetPathTranslator(
-                name=self._windows['save'].name,
-                clipboard=main.clipboard_enabled,
-                pattern_input=main.pattern_input,
-                pattern_output=main.pattern_output,
-            )
-            duplicate = preset.name in self._store.preset_names
+        if self._windows['save'].exec() != QtWidgets.QDialog.Accepted:
+            return
 
-            try:
-                if duplicate and PyFlameMessageWindow.confirm(
-                        'Overwrite Existing Preset',
-                        'Are you sure want to permanently overwrite this preset?'
-                        '<br/>This operation cannot be undone.',
-                        main):
-                    self._store.overwrite_preset(preset)
+        preset = PresetPathTranslator(
+            name=self._windows['save'].name,
+            clipboard=main.clipboard_enabled,
+            pattern_input=main.pattern_input,
+            pattern_output=main.pattern_output,
+        )
+        duplicate = preset.name in self._store.preset_names
 
-                if not duplicate:
-                    self._store.add_preset(preset)
-                    self._store.sort_presets()
-            except ValueError as error:  # empty name
-                PyFlameMessageWindow.error(str(error), main)
-                return
+        if duplicate and not PyFlameMessageWindow.confirm(
+                'Overwrite Existing Preset',
+                'Are you sure want to permanently overwrite this preset?'
+                '<br/>This operation cannot be undone.',
+                main):
+            return
 
-            try:
-                self._store.save()
-                self._message(f'{preset.name} preset saved to {self._settings_file}')
-            except OSError:  # removed IOError based on linter rule UP024
-                PyFlameMessageWindow.error(
-                    f'Check permissions on {self._settings_file}', main)
+        try:
+            if duplicate:
+                self._store.overwrite_preset(preset)
+            else:
+                self._store.add_preset(preset)
+                self._store.sort_presets()
+        except ValueError as error:  # empty name
+            PyFlameMessageWindow.error(str(error), main)
+            return
 
-            main.presets = self._store.preset_names
-            main.preset = preset.name
+        try:
+            self._store.save()
+            self._message(f'{preset.name} preset saved to {self._settings_file}')
+        except OSError:  # removed IOError based on linter rule UP024
+            PyFlameMessageWindow.error(
+                f'Check permissions on {self._settings_file}', main)
+
+        main.presets = self._store.preset_names
+        main.preset = preset.name
 
     def _on_preset_delete(self) -> None:
         """Triggered when the Delete button on the Preset line is pressed."""
