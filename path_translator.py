@@ -250,27 +250,26 @@ class PathTranslator:
     def _on_preset_delete(self) -> None:
         """Triggered when the Delete button on the Preset line is pressed."""
         main = self._windows['main']
+        preset_name = main.preset
 
-        if main.preset not in self._store.preset_names:  # none selected
+        if preset_name not in self._store.preset_names:  # none selected
             return
 
-        if PyFlameMessageWindow.confirm(
+        if not PyFlameMessageWindow.confirm(
                 'Confirm Operation',
                 'Are you sure want to permanently delete this preset?'
                 '<br/>This operation cannot be undone.',
                 main):
-            preset_name = main.preset
+            return
 
-            if preset_name in self._store.preset_names:
-                self._store.delete_preset(name=preset_name)
-                self._message(
-                    f'{preset_name} preset deleted from {self._settings_file}')
+        self._store.delete_preset(name=preset_name)
+        self._message(f'{preset_name} preset deleted from {self._settings_file}')
 
-            try:
-                self._store.save()
-            except OSError:
-                PyFlameMessageWindow.error(
-                    f'Check permissions on {self._settings_file}', main)
+        try:
+            self._store.save()
+        except OSError:
+            PyFlameMessageWindow.error(
+                f'Check permissions on {self._settings_file}', main)
 
         # Reload presets button
         self._store.load()
