@@ -232,7 +232,7 @@ class PathTranslator:
 
         if duplicate and not PyFlameMessageWindow.confirm(
                 'Overwrite Existing Preset',
-                'Are you sure want to permanently overwrite this preset?'
+                'Are you sure you want to permanently overwrite this preset?'
                 '<br/>This operation cannot be undone.',
                 main):
             return
@@ -263,7 +263,7 @@ class PathTranslator:
 
         if not PyFlameMessageWindow.confirm(
                 'Confirm Operation',
-                'Are you sure want to permanently delete this preset?'
+                'Are you sure you want to permanently delete this preset?'
                 '<br/>This operation cannot be undone.',
                 main):
             return
