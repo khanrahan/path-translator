@@ -216,8 +216,14 @@ class PathTranslator:
         if self._windows['save'].exec() != QtWidgets.QDialog.Accepted:
             return
 
+        # Strip leading/trailing whitespace to avoid names of only spaces.
+        preset_name = self._windows['save'].name.strip()
+        if not preset_name:
+            PyFlameMessageWindow.error('Name field cannot be empty.', main)
+            return
+
         preset = PresetPathTranslator(
-            name=self._windows['save'].name,
+            name=preset_name,
             clipboard=main.clipboard_enabled,
             pattern_input=main.pattern_input,
             pattern_output=main.pattern_output,
@@ -231,15 +237,11 @@ class PathTranslator:
                 main):
             return
 
-        try:
-            if duplicate:
-                self._store.overwrite_preset(preset)
-            else:
-                self._store.add_preset(preset)
-                self._store.sort_presets()
-        except ValueError as error:  # empty name
-            PyFlameMessageWindow.error(str(error), main)
-            return
+        if duplicate:
+            self._store.overwrite_preset(preset)
+        else:
+            self._store.add_preset(preset)
+            self._store.sort_presets()
 
         try:
             self._store.save()
