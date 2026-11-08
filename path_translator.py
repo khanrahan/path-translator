@@ -43,15 +43,11 @@ import re
 import xml.etree.ElementTree as ETree
 
 import flame
-from PySide6 import QtCore, QtGui, QtWidgets
+from PySide6 import QtWidgets
 
-from path_translator_pyflame_button import PyFlameButton
-from path_translator_pyflame_label import PyFlameLabel
-from path_translator_pyflame_line_edit import PyFlameLineEdit
 from path_translator_pyflame_message_window import PyFlameMessageWindow
-from path_translator_pyflame_push_button import PyFlamePushButton
-from path_translator_pyflame_push_button_menu import PyFlamePushButtonMenu
-from path_translator_pyflame_token_push_button import PyFlameTokenPushButton
+from path_translator_window_main import WindowMain
+from path_translator_window_save_preset import WindowSavePreset
 
 TITLE = 'Path Translator'
 VERSION_INFO = (2, 1, 2)
@@ -344,298 +340,6 @@ class TokenStore:
         return self.tokens
 
 
-class SavePresetWindow(QtWidgets.QDialog):
-    """View to confirm name of preset before saving."""
-
-    def __init__(self, parent):
-        """Initialize the instance.
-
-        Args:
-            parent: Pyside object to make this window a child of.
-        """
-        super().__init__(parent)
-        self.dimensions = {'x': 500, 'y': 100}
-        self.init_window()
-
-    @property
-    def name(self):
-        """Get the preset name."""
-        return self.line_edit_preset_name.text()
-
-    @name.setter
-    def name(self, string):
-        """Set the present name."""
-        self.line_edit_preset_name.setText(string)
-
-    def init_window(self):
-        """Initialize the window."""
-        self.setMinimumSize(
-                self.dimensions['x'], self.dimensions['y'])
-
-        self.setStyleSheet('background-color: #272727')
-        self.setWindowTitle('Save Preset As...')
-
-        # Center Window
-        resolution = QtGui.QGuiApplication.primaryScreen().screenGeometry()
-        self.move(
-            (resolution.width() / 2) - (self.dimensions['x'] / 2),
-            (resolution.height() / 2) - (self.dimensions['y'] / 2 + 44))
-
-        # Labels
-        self.label_preset_name = PyFlameLabel('Preset Name', 'normal')
-
-        # Line Edits
-        self.line_edit_preset_name = PyFlameLineEdit('')
-
-        # Buttons
-        self.save_btn_cancel = PyFlameButton(
-            'Cancel', self.reject, button_width=110)
-        self.save_btn_save = PyFlameButton(
-            'Save', self.accept, button_color='blue', button_width=110)
-
-        # Layout
-        self.save_grid = QtWidgets.QGridLayout()
-        self.save_grid.setVerticalSpacing(10)
-        self.save_grid.setHorizontalSpacing(10)
-        self.save_grid.addWidget(self.label_preset_name, 0, 0)
-        self.save_grid.addWidget(self.line_edit_preset_name, 0, 1)
-
-        self.save_hbox = QtWidgets.QHBoxLayout()
-        self.save_hbox.addStretch(1)
-        self.save_hbox.addWidget(self.save_btn_cancel)
-        self.save_hbox.addWidget(self.save_btn_save)
-
-        self.save_vbox = QtWidgets.QVBoxLayout()
-        self.save_vbox.setContentsMargins(20, 20, 20, 20)
-        self.save_vbox.addLayout(self.save_grid)
-        self.save_vbox.addSpacing(20)
-        self.save_vbox.addLayout(self.save_hbox)
-
-        self.setLayout(self.save_vbox)
-
-
-class MainWindow(QtWidgets.QWidget):
-    """A view class for the main window."""
-    signal_preset = QtCore.Signal()
-    signal_save = QtCore.Signal()
-    signal_delete = QtCore.Signal()
-    signal_path = QtCore.Signal(str)
-    signal_clipboard = QtCore.Signal()
-    signal_pattern_input = QtCore.Signal(str)
-    signal_pattern_output = QtCore.Signal(str)
-    signal_ok = QtCore.Signal()
-    signal_cancel = QtCore.Signal()
-
-    def __init__(self, parent_widget=None):
-        """Initialize the instance."""
-        super().__init__(parent=parent_widget)
-        self.init_window()
-
-    def init_window(self):
-        """Create the pyside objects and layout the window."""
-        self.setMinimumSize(1000, 320)
-        self.setStyleSheet('background-color: #272727')
-        self.setWindowTitle(TITLE_VERSION)
-
-        # Delete the object once closed
-        self.setAttribute(QtCore.Qt.WA_DeleteOnClose)
-
-        # Keeps on top of Flame but not other windows
-        self.setWindowFlags(QtCore.Qt.Tool)
-
-        # Labels
-        self.label_preset = PyFlameLabel('Preset', 'normal')
-        self.label_path = PyFlameLabel('Path', 'normal')
-        self.label_pattern_input = PyFlameLabel('Input Pattern', 'normal')
-        self.label_pattern_output = PyFlameLabel('Output Pattern', 'normal')
-        self.label_folder = PyFlameLabel('New Destination', 'normal')
-
-        # Lines
-        self.line_edit_path = PyFlameLineEdit('')
-        self.line_edit_path.textChanged.connect(self.signal_path.emit)
-
-        self.line_edit_pattern_input = PyFlameLineEdit('')
-        self.line_edit_pattern_input.textChanged.connect(
-            self.signal_pattern_input.emit
-        )
-
-        self.line_edit_pattern_output = PyFlameLineEdit('')
-        self.line_edit_pattern_output.textChanged.connect(
-            self.signal_pattern_output.emit
-        )
-
-        self.line_edit_folder = PyFlameLabel('', 'background')
-
-        # Buttons
-        self.btn_preset = PyFlamePushButtonMenu(
-            '',
-            [],
-            menu_action=self.signal_preset.emit,
-        )
-        self.btn_preset.setMaximumSize(QtCore.QSize(4000, 28))  # span over to Save btn
-
-        self.btn_preset_save = PyFlameButton(
-            'Save', self.signal_save.emit, button_width=110)
-        self.btn_preset_delete = PyFlameButton(
-            'Delete', self.signal_delete.emit, button_width=110)
-        self.btn_path_clipboard = PyFlamePushButton(
-            'Clipboard Contents',
-            False,
-            button_width=240,
-            button_max_width=240)
-        self.btn_path_clipboard.clicked.connect(self.signal_clipboard.emit)
-        self.btn_tokens_input = PyFlameTokenPushButton(
-            'Add Token', {}, self.line_edit_pattern_input, sort=True)
-        self.btn_tokens_output = PyFlameTokenPushButton(
-            'Add Token', {}, self.line_edit_pattern_output, sort=True)
-        self.btn_ok = PyFlameButton(
-            'Ok', self.signal_ok.emit, button_color='blue', button_width=110)
-        self.btn_cancel = PyFlameButton(
-            'Cancel', self.signal_cancel.emit, button_width=110)
-
-        # Layout
-        self.hbox1 = QtWidgets.QHBoxLayout()
-        self.hbox1.addStretch()
-
-        self.grid = QtWidgets.QGridLayout()
-        self.grid.setVerticalSpacing(10)
-        self.grid.setHorizontalSpacing(10)
-        self.grid.addWidget(self.label_preset, 0, 0)
-        self.grid.addWidget(self.btn_preset, 0, 1)
-        self.grid.addWidget(self.btn_preset_save, 0, 2)
-        self.grid.addWidget(self.btn_preset_delete, 0, 3)
-        self.grid.addWidget(self.label_path, 1, 0)
-        self.grid.addWidget(self.line_edit_path, 1, 1)
-        self.grid.addWidget(self.btn_path_clipboard, 1, 2, 1, 2)
-        self.grid.addWidget(self.label_pattern_input, 2, 0)
-        self.grid.addWidget(self.line_edit_pattern_input, 2, 1)
-        self.grid.addWidget(self.btn_tokens_input, 2, 2)
-        self.grid.addWidget(self.label_pattern_output, 3, 0)
-        self.grid.addWidget(self.line_edit_pattern_output, 3, 1)
-        self.grid.addWidget(self.btn_tokens_output, 3, 2)
-        self.grid.addWidget(self.label_folder, 4, 0)
-        self.grid.addWidget(self.line_edit_folder, 4, 1)
-        self.grid.addLayout(self.hbox1, 4, 1)
-
-        self.hbox2 = QtWidgets.QHBoxLayout()
-        self.hbox2.addStretch(1)
-        self.hbox2.addWidget(self.btn_cancel)
-        self.hbox2.addWidget(self.btn_ok)
-
-        self.vbox = QtWidgets.QVBoxLayout()
-        self.vbox.setContentsMargins(20, 20, 20, 20)
-        self.vbox.addLayout(self.grid)
-        self.vbox.addSpacing(20)
-        self.vbox.addLayout(self.hbox2)
-
-        self.setLayout(self.vbox)
-
-        self.center_window()
-
-    def center_window(self):
-        """Center the window on screen.
-
-        Important to note this is centering the window BEFORE it is shown.  frameSize is
-        based on setMinimumSize until the window is shown with show(), THEN it will
-        reflect actual size.  Therefore, its important to have your setMinimumSize be
-        very close to final size.
-        """
-        resolution = QtGui.QGuiApplication.primaryScreen().screenGeometry()
-        self.move(
-                (resolution.width() / 2) - (self.frameSize().width() / 2),
-                (resolution.height() / 2) - (self.frameSize().height() / 2))
-
-    @property
-    def destination(self):
-        """Get or set the destination filepath."""
-        return self.line_edit_folder.text()
-
-    @destination.setter
-    def destination(self, string):
-        self.line_edit_folder.setText(string)
-
-    @property
-    def clipboard_enabled(self):
-        """Get the status or set the status of the Get Clipboard Contents button."""
-        return self.btn_path_clipboard.isChecked()
-
-    @clipboard_enabled.setter
-    def clipboard_enabled(self, boolean):
-        self.btn_path_clipboard.setChecked(boolean)
-
-    @property
-    def path(self):
-        """Get or set the input path line edit."""
-        return self.line_edit_path.text()
-
-    @path.setter
-    def path(self, string):
-        self.line_edit_path.setText(string)
-
-    @property
-    def path_enabled(self):
-        """Get or set the enabled state of the path line edit."""
-        return self.line_edit_path.isEnabled()
-
-    @path_enabled.setter
-    def path_enabled(self, boolean):
-        self.line_edit_path.setEnabled(boolean)
-
-    @property
-    def preset(self):
-        """Get or set the currently selected preset name."""
-        return self.btn_preset.text()
-
-    @preset.setter
-    def preset(self, string):
-        self.btn_preset.setText(string)
-
-    @property
-    def presets(self):
-        """Get or set a list of the available preset names."""
-        return self.btn_preset.menu_options
-
-    @presets.setter
-    def presets(self, presets):
-        self.btn_preset.populate_menu(presets)
-
-    @property
-    def pattern_input(self):
-        """Get or set the input pattern."""
-        return self.line_edit_pattern_input.text()
-
-    @pattern_input.setter
-    def pattern_input(self, string):
-        self.line_edit_pattern_input.setText(string)
-
-    @property
-    def pattern_output(self):
-        """Get or set the output pattern."""
-        return self.line_edit_pattern_output.text()
-
-    @pattern_output.setter
-    def pattern_output(self, string):
-        self.line_edit_pattern_output.setText(string)
-
-    @property
-    def tokens_input(self):
-        """Get or set a dictionary of input tokens available."""
-        return self.btn_tokens_input.token_dict
-
-    @tokens_input.setter
-    def tokens_input(self, tokens_dict):
-        self.btn_tokens_input.populate_menu(tokens_dict)
-
-    @property
-    def tokens_output(self):
-        """Get or set a dictionary of output tokens available."""
-        return self.btn_tokens_output.token_dict
-
-    @tokens_output.setter
-    def tokens_output(self, tokens_dict):
-        self.btn_tokens_output.populate_menu(tokens_dict)
-
-
 class PathTranslator:
     """Convert a path from one system to a valid path on another system.
 
@@ -677,7 +381,7 @@ class PathTranslator:
 
         # Windows Values
         self.parent_window = self.get_flame_main_window()
-        self.main_window = MainWindow(self.parent_window)
+        self.main_window = WindowMain(TITLE_VERSION, self.parent_window)
         self.main_window.preset = (self.settings.get_preset_names()[0] if
                                    self.settings.get_preset_names() else None)
         self.main_window.presets = self.settings.get_preset_names()
@@ -704,7 +408,7 @@ class PathTranslator:
         self.main_window.signal_cancel.connect(self.cancel_button)
 
         # Windows Parent & Show
-        self.save_window = SavePresetWindow(self.main_window)
+        self.save_window = WindowSavePreset(self.main_window)
         self.main_window.show()
 
     @staticmethod
@@ -820,7 +524,7 @@ class PathTranslator:
             self.main_window.presets = self.settings.get_preset_names()
             self.main_window.preset = self.save_window.name
 
-    def clipboard_button(self):
+    def clipboard_button(self, _checked):
         """Update UI when Clipboard Contents button is pressed."""
         if self.main_window.clipboard_enabled:
             self.main_window.path_enabled = False
@@ -829,7 +533,7 @@ class PathTranslator:
         else:
             self.main_window.path_enabled = True
 
-    def update_folder(self):
+    def update_folder(self, *_):
         """Update folder when pattern is changed."""
         self.path = self.main_window.path
         self.pattern_input = self.main_window.pattern_input
