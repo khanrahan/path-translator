@@ -43,6 +43,7 @@ import xml.etree.ElementTree as ETree
 import flame
 from PySide6 import QtWidgets
 
+from path_translator_destination import get_destination
 from path_translator_pyflame_message_window import PyFlameMessageWindow
 from path_translator_token_store_input import TokenStoreInput
 from path_translator_token_store_output import TokenStoreOutput
@@ -358,14 +359,7 @@ class PathTranslator:
     def generate_folder_new(self):
         """Replace output path tokens with values."""
         result = self.token_store_output.resolve(self.pattern_output)
-
-        # ensure all slashes are forward
-        result = result.replace('\\', '/')
-
-        if os.path.splitext(result)[1]:
-            self.folder_new = os.path.dirname(result)
-        else:
-            self.folder_new = os.path.join(result, '')
+        self.folder_new = get_destination(result)
 
     def preset_save_button(self):
         """Triggered when the Save button the Presets line is pressed."""
