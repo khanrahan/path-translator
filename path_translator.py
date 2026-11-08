@@ -37,15 +37,15 @@ To Install:
     /opt/Autodesk/user/<user name>/python
 """
 
-import datetime as dt
 import os
-import re
 import xml.etree.ElementTree as ETree
 
 import flame
 from PySide6 import QtWidgets
 
 from path_translator_pyflame_message_window import PyFlameMessageWindow
+from path_translator_token_store_input import TokenStoreInput
+from path_translator_token_store_output import TokenStoreOutput
 from path_translator_window_main import WindowMain
 from path_translator_window_save_preset import WindowSavePreset
 
@@ -54,6 +54,11 @@ VERSION_INFO = (2, 1, 2)
 VERSION = '.'.join([str(num) for num in VERSION_INFO])
 TITLE_VERSION = f'{TITLE} v{VERSION}'
 MESSAGE_PREFIX = '[PYTHON]'
+
+# <root> is left out of the menu. It would output the drive, ie. J:\
+TOKENS_OUTPUT = [
+    'pp', 'PP', 'DD', 'hh', 'HH', 'mm', 'MM', 'project', 'user', 'YYYY', 'YY', 'path',
+]
 
 SETTINGS_FOLDER = '~/.config/path-translator'
 XML = 'path_translator.xml'
@@ -216,130 +221,6 @@ class SettingsStore:
         )
 
 
-class InputTokenStore:
-    """Store all of the tokens found in the string.
-
-    By convention in Flame, input tokens are wrapped with curly braces, ie {token}.
-    """
-
-    def __init__(self, pattern, string):
-        """Inits InputTokenStore.
-
-        Args:
-            pattern: A string containing tokens to interpret the input.
-            string: The string to extract the tokens from.
-        """
-        self.pattern = pattern
-        self.string = string
-        self.tokens = {}
-        self.init_tokens()
-        self.capture_tokens()
-
-    def init_tokens(self):
-        """Initialize the dict containing all of the token information.
-
-        Included is their names, tokens, their corresponding regex, and the (not yet)
-        captured result.
-        """
-        self.tokens['Root'] = ['{root}', r'[A-Z]:\\', '<root>', '']
-        self.tokens['Path'] = [
-            '{path}', r'(?P<Path>[a-zA-Z0-9_\.\-\\\/]+)', '<path>', '']
-
-    def capture_tokens(self):
-        """Generate the regex and then perform the capture."""
-        regex = self.generate_capture_regex()
-        self.capture_pattern_input_regex(regex)
-
-    def generate_capture_regex(self):
-        r"""Generate a regex based on the input pattern tokens.
-
-        This regex will be used to find matching folders.  Use the token regex if
-        available otherwise just token.
-
-        for example, {path} would become [a-zA-Z0-9+\\
-        """
-        regex = self.pattern.replace('\\', '\\\\')  # ugly
-
-        for name, values in self.tokens.items():
-            del name
-            capture_token, pattern_regex, *unused = values
-            del unused
-            if capture_token:
-                regex = regex.replace(capture_token, pattern_regex)
-
-        return regex
-
-    def capture_pattern_input_regex(self, regex):
-        """Perform the regex match on the input path.
-
-        Use the input pattern converted to a regex and the input path to create a match
-        object.
-        """
-        for match in re.finditer(regex, self.string):
-            if match:
-                for key, value in match.groupdict().items():
-                    self.tokens[key][3] = value
-
-    @property
-    def data(self):
-        """Get the raw dictionary of nested listed."""
-        return self.tokens
-
-
-class TokenStore:
-    """Store all of the available tokens for the passed in Flame object."""
-
-    def __init__(self, epoch=None, input_tokens=None):
-        """Initialize the instance.
-
-        Args:
-            flame_object: Flame API object
-            epoch: A date time object.  Useful to have all tokens referencing the exact
-                same moment, instead of being very verry verrry slightly offset.
-            input_tokens: Dict of separately captured tokens.
-        """
-        self.now = epoch
-        self.tokens = {}
-        self.input_tokens = input_tokens
-        self.get_tokens()
-
-    def get_tokens(self):
-        """Get all available tokens: generic and object specific."""
-        self.get_tokens_generic()
-        self.append_input_tokens()
-
-    def get_tokens_generic(self):
-        """Populate the token list."""
-        self.tokens['am/pm'] = ['<pp>', self.now.strftime('%p').lower()]
-        self.tokens['AM/PM'] = ['<PP>', self.now.strftime('%p').upper()]
-        self.tokens['Day'] = ['<DD>', self.now.strftime('%d')]
-        self.tokens['Hour (12hr)'] = ['<hh>', self.now.strftime('%I')]
-        self.tokens['Hour (24hr)'] = ['<HH>', self.now.strftime('%H')]
-        self.tokens['Minute'] = ['<mm>', self.now.strftime('%M')]
-        self.tokens['Month'] = ['<MM>', self.now.strftime('%m')]
-        self.tokens['Project'] = ['<project>', flame.project.current_project.name]
-        self.tokens['User'] = ['<user>', flame.users.current_user.name]
-        self.tokens['Year (YYYY)'] = ['<YYYY>', self.now.strftime('%Y')]
-        self.tokens['Year (YY)'] = ['<YY>', self.now.strftime('%y')]
-
-    def append_input_tokens(self):
-        """Append input tokens to the TokenStore.
-
-        Input tokens are created using InputTokenStore.  They extract tokens from paths
-        or names using curly braces, ie {token}.
-        """
-        if self.input_tokens:
-            for name, [input_token, regex, token, value] in self.input_tokens.items():
-                del input_token
-                del regex
-                self.tokens[name] = [token, value]
-
-    @property
-    def data(self):
-        """Get the raw dictionary of nested listed."""
-        return self.tokens
-
-
 class PathTranslator:
     """Convert a path from one system to a valid path on another system.
 
@@ -371,9 +252,16 @@ class PathTranslator:
         self.load_pattern_output()
 
         # Tokens
-        self.input_tokens = InputTokenStore(self.pattern_input, self.path)
-        self.now = dt.datetime.now()
-        self.tokens = TokenStore(epoch=self.now, input_tokens=self.input_tokens.data)
+        self.token_store_input = TokenStoreInput(self.path, include=['path', 'root'])
+        self.token_store_input.apply_path(self.pattern_input)
+        self.token_store_output = TokenStoreOutput(
+            self.token_store_input,
+            include=TOKENS_OUTPUT,
+            values={
+                'project': flame.project.current_project.name,
+                'user': flame.users.current_user.name,
+            },
+        )
 
         # Replace tokens to generate new folder name
         self.folder_new = None
@@ -390,10 +278,8 @@ class PathTranslator:
         self.main_window.path_enabled = not self.main_window.clipboard_enabled
         self.main_window.pattern_input = self.pattern_input
         self.main_window.pattern_output = self.pattern_output
-        self.main_window.tokens_input = {key: values[0] for
-                                         key, values in self.input_tokens.data.items()}
-        self.main_window.tokens_output = {key: values[0] for
-                                          key, values in self.tokens.data.items()}
+        self.main_window.tokens_input = self.token_store_input.name_token_pairs
+        self.main_window.tokens_output = self.token_store_output.name_token_pairs
         self.main_window.destination = self.folder_new
 
         # Windows Connects
@@ -471,12 +357,7 @@ class PathTranslator:
 
     def generate_folder_new(self):
         """Replace output path tokens with values."""
-        result = self.pattern_output
-
-        for name, values in self.tokens.data.items():
-            del name
-            token, value = values
-            result = result.replace(token, value)
+        result = self.token_store_output.resolve(self.pattern_output)
 
         # ensure all slashes are forward
         result = result.replace('\\', '/')
@@ -538,9 +419,8 @@ class PathTranslator:
         self.path = self.main_window.path
         self.pattern_input = self.main_window.pattern_input
         self.pattern_output = self.main_window.pattern_output
-        self.input_tokens = InputTokenStore(self.pattern_input, self.path)
-        self.now = dt.datetime.now()
-        self.tokens = TokenStore(epoch=self.now, input_tokens=self.input_tokens.data)
+        self.token_store_input.path = self.path
+        self.token_store_input.apply_path(self.pattern_input)
         self.generate_folder_new()
         self.main_window.destination = self.folder_new
 
