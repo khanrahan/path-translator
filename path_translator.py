@@ -251,6 +251,9 @@ class PathTranslator:
         """Triggered when the Delete button on the Preset line is pressed."""
         main = self._windows['main']
 
+        if main.preset not in self._store.preset_names:  # none selected
+            return
+
         if PyFlameMessageWindow.confirm(
                 'Confirm Operation',
                 'Are you sure want to permanently delete this preset?'
@@ -272,7 +275,7 @@ class PathTranslator:
         # Reload presets button
         self._store.load()
         main.presets = self._store.preset_names
-        main.preset = self._store.preset_names[0]
+        main.preset = self._store.preset_names[0] if self._store.preset_names else ''
         self._on_preset_change()
 
     def _on_ok_clicked(self) -> None:
