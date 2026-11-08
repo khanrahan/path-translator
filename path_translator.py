@@ -1,6 +1,6 @@
 r"""
 Script Name: Path Translator
-Written By: Kieran Hanrahan
+Written by: Kieran Hanrahan
 
 Script Version: 2.1.2
 Flame Version: 2025
@@ -12,9 +12,9 @@ Update Date: 05.18.26
 
 Description:
 
-    Take a path, either Windows or POSIX, and extract part of the path using tokens.
-    Useful for converting windows paths to POSIX for Flame, or even paths from other
-    machines that just have different mount points.
+    Take a path, either Windows or POSIX, and extract part of the path using
+    tokens.  Useful for converting windows paths to POSIX for Flame, or even
+    paths from other machines that just have different mount points.
 
     Example paths this was tested on below.
 
@@ -26,19 +26,26 @@ Description:
 
 Menus:
 
-    Right-click selected folders in the Media Hub --> Navigate... --> Path Translator
+    Right-click selected folders in the Media Hub --> Navigate... -->
+    Path Translator
 
 To Install:
 
-    For all users, copy this file to:
-    /opt/Autodesk/shared/python
+    Copy all of the path_translator*.py files together into the same folder.
 
-    For a specific user, copy this file to:
-    /opt/Autodesk/user/<user name>/python
-"""
+    For all users, copy the files to:
+    /opt/Autodesk/shared/python/
+
+    For a specific user on Linux, copy the files to:
+    /home/<user_name>/flame/python/
+
+    For a specific user on Mac, copy the files to:
+    /Users/<user_name>/Library/Preferences/Autodesk/flame/python/
+"""  # noqa: D205, D212, D415
 
 import os
 from pathlib import Path
+from typing import Any
 
 import flame
 from PySide6 import QtWidgets
@@ -65,8 +72,8 @@ XML = 'path_translator.xml'
 class PathTranslator:
     """Convert a path from one system to a valid path on another system.
 
-    Mostly useful to convert windows paths to posix paths, but could also be used for
-    posix paths on machines that have different mount points.
+    Mostly useful to convert windows paths to posix paths, but could also be
+    used for posix paths on machines that have different mount points.
     """
 
     def __init__(self, selection: tuple) -> None:
@@ -286,16 +293,19 @@ class PathTranslator:
         self._message('Cancelled!')
 
 
-def scope_folders(selection):
-    """Determine if selection is a folder in the MediaHub > Files tab."""
+def scope_selection_media_hub(selection: tuple) -> bool:
+    """Determine if selection has a folder in the Media Hub > Files tab."""
     return any(isinstance(item, flame.PyMediaHubFilesFolder) for item in selection)
 
 
-def get_mediahub_files_custom_ui_actions():
+def get_mediahub_files_custom_ui_actions() -> list[dict[str, Any]]:
     """Add right click menu items."""
-    return [{'name': 'Navigate...',
-             'actions': [{'name': 'Path Translator',
-                          'isVisible': scope_folders,
-                          'execute': PathTranslator,
-                          'minimumVersion': '2025.0.0'}]
-            }]
+    menu_name = 'Navigate...'
+    action = {
+        'name': 'Path Translator',
+        'isVisible': scope_selection_media_hub,
+        'execute': PathTranslator,
+        'minimumVersion': '2025.0.0.0'
+    }
+    menu = {'name': menu_name, 'actions': [action]}
+    return [menu]
