@@ -33,9 +33,10 @@ Flame loads every `path_translator*.py` from one folder.
   renamed. Fix them there first, then copy across.
 - Windows: `_window_main`, `_window_save_preset`. They emit Qt signals that
   carry their values; the controller connects them.
-- Widgets: `_pyflame_*` plus `_button_mixin` and `_window_mixin` are copies of
-  the pyflame-lib-knhn library (`../pyflame-lib-knhn/`), with only their
-  imports renamed. Fix them there first, then copy across.
+- Widgets: `_pyflame_*`, including `_pyflame_button_mixin` and
+  `_pyflame_window_mixin`, are copies of the pyflame-lib-knhn library
+  (`../pyflame-lib-knhn/`), with only their imports renamed. Fix them there
+  first, then copy across.
 
 ## Conventions
 
@@ -77,7 +78,9 @@ Presets live in `~/.config/path-translator/path_translator.xml` under
 `<script_name>/<version>/<presets>`. `SettingsStore` loads the highest saved
 `<version>` with the running major version and rewrites its text to the
 running version; other major versions are left untouched. Presets saved by
-v2 are child elements in a 2.x.x block and are not shown by v3.
+v2 are child elements in a 2.x.x block; `PresetPathTranslator._migrate` copies
+them into the 3.x.x block the first time v3 runs and leaves the 2.x.x block in
+the file.
 
 `PresetPathTranslator` (in `_preset`) subclasses the library's `Preset` and
 converts its fields in `_decode` / `_encode`.
