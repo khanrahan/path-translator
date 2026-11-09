@@ -107,10 +107,12 @@ class PathTranslator:
 
         # Windows
         self._windows = {
-            'parent': self._get_flame_parent(),
+            'parent': WindowMain.get_flame_parent(),
             'main': None,
             'save': None,
         }
+        if self._windows['parent'] is None:
+            self._message('Could not find Flame main window!')
         self._windows['main'] = WindowMain(
             TITLE_VERSION, self._windows['parent'])
         self._windows['save'] = WindowSavePreset(self._windows['main'])
@@ -143,14 +145,6 @@ class PathTranslator:
     def _message(text: str) -> None:
         """Print message to shell window and prepend global MESSAGE_PREFIX."""
         print(MESSAGE_PREFIX, text)
-
-    @staticmethod
-    def _get_flame_parent() -> QtWidgets.QWidget | None:
-        """Return Flame main window as parent for dialogs, or None."""
-        for widget in QtWidgets.QApplication.topLevelWidgets():
-            if widget.objectName() == 'CF Main Window':
-                return widget
-        return None
 
     @staticmethod
     def _get_clipboard_text() -> str:
