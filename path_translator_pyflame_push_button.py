@@ -1,9 +1,9 @@
 """PyFlame Push Button Widget Module.
 
-Script Version: 2.2.0
+Script Version: 3.0.1
 URL: http://www.github.com/khanrahan/
 Creation Date: 10.28.26
-Update Date: 11.06.26
+Update Date: 11.09.26
 
 Description:
     This module provides the PyFlamePushButton widget class for creating
@@ -17,7 +17,7 @@ Credits:
 
 from PySide6 import QtCore, QtWidgets
 
-from path_translator_button_mixin import ButtonMixin
+from path_translator_pyflame_button_mixin import ButtonMixin
 from path_translator_pyflame_colors import PyFlameColors
 
 

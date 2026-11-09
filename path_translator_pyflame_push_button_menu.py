@@ -1,9 +1,9 @@
 """PyFlame Push Button Menu Widget Module.
 
-Script Version: 2.2.0
+Script Version: 3.0.1
 URL: http://www.github.com/khanrahan/
 Creation Date: 10.28.26
-Update Date: 11.06.26
+Update Date: 11.09.26
 
 Description:
     This module provides the PyFlamePushButtonMenu widget class for creating
@@ -15,7 +15,6 @@ Credits:
     about the library and its usage at http://logik-portal.com/#pyflame/
 """
 
-from collections.abc import Callable
 from functools import partial
 
 from PySide6 import QtCore, QtWidgets
@@ -28,19 +27,22 @@ class PyFlamePushButtonMenu(QtWidgets.QPushButton):
 
     A custom push button widget with Flame-style theming that displays a
     dropdown menu of options. When a menu item is selected, the button text
-    updates to show the selected option, and an optional callback function
-    can be executed.
+    updates to show the selected option and the selected_option signal is
+    emitted.
 
     Examples:
         Basic usage:
             >>> options = ['Option 1', 'Option 2', 'Option 3']
             >>> button = PyFlamePushButtonMenu('Select', options)
 
-        With callback function:
-            >>> def on_selection():
-            ...     print('Option selected')
-            >>> button = PyFlamePushButtonMenu(
-            ...     'Select', options, menu_action=on_selection)
+        With no arguments, to set the text and options later:
+            >>> button = PyFlamePushButtonMenu()
+
+        Reacting to the user picking an option:
+            >>> def on_selection(option):
+            ...     print('Selected', option, button.selected_index)
+            >>> button = PyFlamePushButtonMenu('Select', options)
+            >>> button.selected_option.connect(on_selection)
 
         Using first option as button name:
             >>> options = ['First', 'Second', 'Third']
@@ -56,17 +58,25 @@ class PyFlamePushButtonMenu(QtWidgets.QPushButton):
             >>> button.selected_index
             1
 
+    Attributes:
+        selected_option: Signal emitted with the text of the option the user
+            picked, after the button text and selected_index are updated.
+            It is not emitted by populate_menu, setText or setting
+            selected_index.
+        menu_options: The list of menu option strings.
+
     Note:
         The menu width automatically matches the button width when shown.
     """
 
+    selected_option = QtCore.Signal(str)
+
     def __init__(
             self,
-            button_name: str,
-            menu_options: list[str],
+            button_name: str = '',
+            menu_options: list[str] | None = None,
             menu_width: int = 240,
-            menu_max_width: int = 2000,
-            menu_action: Callable[[], None] | None = None
+            menu_max_width: int = 2000
     ) -> None:
         """Initialize the PyFlamePushButtonMenu instance.
 
@@ -74,17 +84,15 @@ class PyFlamePushButtonMenu(QtWidgets.QPushButton):
         the button and menu widgets.
 
         Args:
-            button_name: Text displayed on the button.
+            button_name: Text displayed on the button. Defaults to an empty
+                string.
             menu_options: List of menu option strings. Each string will
-                appear as a menu item. Can be empty (menu will have no
-                items).
+                appear as a menu item. Defaults to None, which gives an
+                empty list (menu will have no items).
             menu_width: Minimum width of the button in pixels. Defaults to
                 240.
             menu_max_width: Maximum width of the button in pixels. Defaults
                 to 2000. Must be >= menu_width.
-            menu_action: Optional callback function to execute when a menu
-                item is selected. If provided, will be called after updating
-                the button text to the selected option.
 
         Raises:
             TypeError: If menu_options is not a list or contains
@@ -94,13 +102,15 @@ class PyFlamePushButtonMenu(QtWidgets.QPushButton):
         """
         super().__init__()
 
+        if menu_options is None:
+            menu_options = []
+
         # Validate parameters
         self._check_menu_options(menu_options)
         self._check_menu_dimensions(menu_width, menu_max_width)
 
         # Store instance variables
         self.menu_options = menu_options
-        self.menu_action = menu_action
         self._selected_index: int | None = None
 
         # Initialize widgets
@@ -174,25 +184,21 @@ class PyFlamePushButtonMenu(QtWidgets.QPushButton):
     def _menu_change(
             self,
             option: str,
-            index: int,
-            menu_action: Callable[[], None] | None
+            index: int
     ) -> None:
         """Handle menu item selection.
 
         Updates the selected index and button text to the selected option,
-        then calls the optional menu_action callback if provided.
+        then emits selected_option with the option text.
 
         Args:
             option: The selected menu option text.
             index: Index of the selected option in menu_options.
-            menu_action: Optional callback function to execute when
-                option is selected.
         """
         self._selected_index = index
         self.setText(option)
 
-        if menu_action:
-            menu_action()
+        self.selected_option.emit(option)
 
     def _menu_match_width(self) -> None:
         """Match menu width to the parent push button width.
@@ -226,7 +232,7 @@ class PyFlamePushButtonMenu(QtWidgets.QPushButton):
         for index, option in enumerate(menu_options):
             self.menu().addAction(
                 option,
-                partial(self._menu_change, option, index, self.menu_action))
+                partial(self._menu_change, option, index))
 
         if menu_options:
             try:

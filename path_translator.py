@@ -52,7 +52,7 @@ from PySide6 import QtWidgets
 
 from path_translator_destination import get_destination
 from path_translator_preset import PresetPathTranslator
-from path_translator_pyflame_message_window import PyFlameMessageWindow
+from path_translator_pyflame_window_message import PyFlameWindowMessage
 from path_translator_settings_store import SettingsStore
 from path_translator_token_store_input import TokenStoreInput
 from path_translator_token_store_output import TokenStoreOutput
@@ -219,7 +219,7 @@ class PathTranslator:
         # Strip leading/trailing whitespace to avoid names of only spaces.
         preset_name = self._windows['save'].name.strip()
         if not preset_name:
-            PyFlameMessageWindow.error('Name field cannot be empty.', main)
+            PyFlameWindowMessage.error('Name field cannot be empty.', main)
             return
 
         preset = PresetPathTranslator(
@@ -230,7 +230,7 @@ class PathTranslator:
         )
         duplicate = preset.name in self._store.preset_names
 
-        if duplicate and not PyFlameMessageWindow.confirm(
+        if duplicate and not PyFlameWindowMessage.confirm(
                 'Overwrite Existing Preset',
                 'Are you sure you want to permanently overwrite this preset?'
                 '<br/>This operation cannot be undone.',
@@ -247,7 +247,7 @@ class PathTranslator:
             self._store.save()
             self._message(f'{preset.name} preset saved to {self._settings_file}')
         except OSError:  # removed IOError based on linter rule UP024
-            PyFlameMessageWindow.error(
+            PyFlameWindowMessage.error(
                 f'Check permissions on {self._settings_file}', main)
 
         main.presets = self._store.preset_names
@@ -261,7 +261,7 @@ class PathTranslator:
         if preset_name not in self._store.preset_names:  # none selected
             return
 
-        if not PyFlameMessageWindow.confirm(
+        if not PyFlameWindowMessage.confirm(
                 'Confirm Operation',
                 'Are you sure you want to permanently delete this preset?'
                 '<br/>This operation cannot be undone.',
@@ -274,7 +274,7 @@ class PathTranslator:
         try:
             self._store.save()
         except OSError:
-            PyFlameMessageWindow.error(
+            PyFlameWindowMessage.error(
                 f'Check permissions on {self._settings_file}', main)
 
         # Reload presets button
@@ -293,7 +293,7 @@ class PathTranslator:
             self._message(f'MediaHub path changed to {main.destination}')
             self._message('Done!')
         else:
-            PyFlameMessageWindow.error(f'{main.destination} does not exist.', main)
+            PyFlameWindowMessage.error(f'{main.destination} does not exist.', main)
 
     def _on_cancel_clicked(self) -> None:
         """Triggered when the Cancel button at the bottom is pressed."""

@@ -14,7 +14,7 @@ from PySide6 import QtWidgets
 from path_translator_pyflame_button import PyFlameButton
 from path_translator_pyflame_label import PyFlameLabel
 from path_translator_pyflame_line_edit import PyFlameLineEdit
-from path_translator_window_mixin import WindowMixin
+from path_translator_pyflame_window_mixin import WindowMixin
 
 
 class WindowSavePreset(WindowMixin, QtWidgets.QDialog):
@@ -57,9 +57,10 @@ class WindowSavePreset(WindowMixin, QtWidgets.QDialog):
 
         # Buttons
         self._buttons['save'] = PyFlameButton(
-            'Save', self.accept, button_color='blue', button_width=110)
-        self._buttons['cancel'] = PyFlameButton(
-            'Cancel', self.reject, button_width=110)
+            'Save', button_color='blue', button_width=110)
+        self._buttons['save'].clicked.connect(self.accept)
+        self._buttons['cancel'] = PyFlameButton('Cancel', button_width=110)
+        self._buttons['cancel'].clicked.connect(self.reject)
 
     def _init_layouts(self) -> None:
         """Initialize all layouts used in the window."""

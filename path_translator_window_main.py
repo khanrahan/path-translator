@@ -16,8 +16,8 @@ from path_translator_pyflame_label import PyFlameLabel
 from path_translator_pyflame_line_edit import PyFlameLineEdit
 from path_translator_pyflame_push_button import PyFlamePushButton
 from path_translator_pyflame_push_button_menu import PyFlamePushButtonMenu
-from path_translator_pyflame_token_push_button import PyFlameTokenPushButton
-from path_translator_window_mixin import WindowMixin
+from path_translator_pyflame_push_button_token import PyFlamePushButtonToken
+from path_translator_pyflame_window_mixin import WindowMixin
 
 
 class WindowMain(WindowMixin, QtWidgets.QWidget):
@@ -102,18 +102,18 @@ class WindowMain(WindowMixin, QtWidgets.QWidget):
 
     def _init_buttons(self) -> None:
         """Initialize all button widgets used in the window."""
-        self._buttons['preset'] = PyFlamePushButtonMenu(
-            '',
-            [],
-            menu_action=self.signal_preset.emit,
-        )
+        self._buttons['preset'] = PyFlamePushButtonMenu()
+        self._buttons['preset'].selected_option.connect(
+            self._on_preset_selected)
         # span over to Save btn
         self._buttons['preset'].setMaximumSize(QtCore.QSize(4000, 28))
 
-        self._buttons['preset_save'] = PyFlameButton(
-            'Save', self.signal_save.emit, button_width=110)
+        self._buttons['preset_save'] = PyFlameButton('Save', button_width=110)
+        self._buttons['preset_save'].clicked.connect(self._on_save_clicked)
         self._buttons['preset_delete'] = PyFlameButton(
-            'Delete', self.signal_delete.emit, button_width=110)
+            'Delete', button_width=110)
+        self._buttons['preset_delete'].clicked.connect(
+            self._on_delete_clicked)
 
         self._buttons['clipboard'] = PyFlamePushButton(
             'Clipboard Contents',
@@ -122,15 +122,36 @@ class WindowMain(WindowMixin, QtWidgets.QWidget):
             button_max_width=240)
         self._buttons['clipboard'].clicked.connect(self._on_clipboard_clicked)
 
-        self._buttons['tokens_input'] = PyFlameTokenPushButton(
-            'Add Token', {}, self._line_edits['pattern_input'], sort=True)
-        self._buttons['tokens_output'] = PyFlameTokenPushButton(
-            'Add Token', {}, self._line_edits['pattern_output'], sort=True)
+        self._buttons['tokens_input'] = PyFlamePushButtonToken(
+            self._line_edits['pattern_input'], sort=True)
+        self._buttons['tokens_output'] = PyFlamePushButtonToken(
+            self._line_edits['pattern_output'], sort=True)
 
         self._buttons['ok'] = PyFlameButton(
-            'Ok', self.signal_ok.emit, button_color='blue', button_width=110)
-        self._buttons['cancel'] = PyFlameButton(
-            'Cancel', self.signal_cancel.emit, button_width=110)
+            'Ok', button_color='blue', button_width=110)
+        self._buttons['ok'].clicked.connect(self._on_ok_clicked)
+        self._buttons['cancel'] = PyFlameButton('Cancel', button_width=110)
+        self._buttons['cancel'].clicked.connect(self._on_cancel_clicked)
+
+    def _on_preset_selected(self, _option: str) -> None:
+        """Emit signal_preset; ignore the option the menu button emits."""
+        self.signal_preset.emit()
+
+    def _on_save_clicked(self) -> None:
+        """Emit signal_save; ignore the checked state clicked emits."""
+        self.signal_save.emit()
+
+    def _on_delete_clicked(self) -> None:
+        """Emit signal_delete; ignore the checked state clicked emits."""
+        self.signal_delete.emit()
+
+    def _on_ok_clicked(self) -> None:
+        """Emit signal_ok; ignore the checked state clicked emits."""
+        self.signal_ok.emit()
+
+    def _on_cancel_clicked(self) -> None:
+        """Emit signal_cancel; ignore the checked state clicked emits."""
+        self.signal_cancel.emit()
 
     def _on_clipboard_clicked(self) -> None:
         """Emit signal_clipboard with the Clipboard Contents checked state.

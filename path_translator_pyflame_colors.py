@@ -1,9 +1,9 @@
 """PyFlame Colors Module.
 
-Script Version: 2.2.0
+Script Version: 3.0.1
 URL: http://www.github.com/khanrahan/
 Creation Date: 10.28.26
-Update Date: 11.06.26
+Update Date: 11.09.26
 
 Description:
     This module provides centralized color constants for PyFlame UI styling.
