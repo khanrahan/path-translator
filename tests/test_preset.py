@@ -1,6 +1,6 @@
 """Tests for preset defaults and XML conversion."""
 
-from xml.etree.ElementTree import Element
+from xml.etree.ElementTree import Element, SubElement
 
 import pytest
 
@@ -87,3 +87,39 @@ def test_roundtrip_empty_fields() -> None:
     original = PresetPathTranslator(name='Empty')
     restored = PresetPathTranslator.from_element(original.to_element())
     assert restored == original
+
+
+def _v2(**children: str) -> Element:
+    element = Element('preset')
+    for tag, text in children.items():
+        SubElement(element, tag).text = text
+    return element
+
+
+def test_migrate_reads_v2_child_elements() -> None:
+    preset = PresetPathTranslator._migrate(_v2(
+        name='Old',
+        clipboard_contents='true',
+        pattern_input='{root}{path}',
+        pattern_output='/mnt/<path>',
+    ), '2.1.2')
+    assert preset == PresetPathTranslator(
+        name='Old',
+        clipboard=True,
+        pattern_input='{root}{path}',
+        pattern_output='/mnt/<path>',
+    )
+
+
+def test_migrate_clipboard_false() -> None:
+    preset = PresetPathTranslator._migrate(
+        _v2(name='Old', clipboard_contents='false'), '2.1.2')
+    assert preset.clipboard is False
+
+
+def test_migrate_empty_and_missing_text_become_empty_strings() -> None:
+    element = _v2(name='Old', clipboard_contents='false')
+    SubElement(element, 'pattern_input')  # v2 saved empty text as <x />
+    preset = PresetPathTranslator._migrate(element, '2.1.2')
+    assert preset.pattern_input == ''
+    assert preset.pattern_output == ''

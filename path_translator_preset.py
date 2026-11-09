@@ -6,7 +6,8 @@ preset stored by SettingsStore.
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Self
+from xml.etree.ElementTree import Element
 
 from path_translator_settings_store_preset import Preset
 
@@ -46,3 +47,26 @@ class PresetPathTranslator(Preset):
             'pattern_input': self.pattern_input,
             'pattern_output': self.pattern_output,
         }
+
+    @classmethod
+    def _migrate(cls, element: Element, version: str) -> Self | None:
+        """Convert a preset saved by v2, which used child elements.
+
+        v2 wrote each preset as <preset><name>, <clipboard_contents>,
+        <pattern_input> and <pattern_output> child elements, with empty
+        text for an empty pattern. Its output tokens already used angle
+        brackets, so the patterns are kept as they are.
+
+        Args:
+            element: The v2 preset element.
+            version: The v2 version text, e.g. '2.1.2'.
+
+        Returns:
+            The converted preset.
+        """
+        return cls(
+            name=element.findtext('name') or '',
+            clipboard=element.findtext('clipboard_contents') == 'true',
+            pattern_input=element.findtext('pattern_input') or '',
+            pattern_output=element.findtext('pattern_output') or '',
+        )

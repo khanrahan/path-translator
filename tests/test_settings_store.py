@@ -105,12 +105,16 @@ def test_sort_presets_is_case_sensitive(tmp_path: Path) -> None:
     assert store.preset_names == ['Zulu', 'alpha']
 
 
-def test_v2_presets_are_not_shown(tmp_path: Path) -> None:
+def test_v2_presets_are_migrated(tmp_path: Path) -> None:
     path = tmp_path / 'settings.xml'
     path.write_text(V2_FILE)
     store = _store(path)
-    assert store.preset_names == []
-    assert store.presets == {}
+    assert store.migrated_from == '2.1.2'
+    assert store.preset_names == ['Old']
+    preset = store.presets['Old']
+    assert preset.clipboard is True
+    assert preset.pattern_input == '{root}{path}'
+    assert preset.pattern_output == '/mnt/<path>'
 
 
 def test_v2_presets_are_left_in_the_file(tmp_path: Path) -> None:
@@ -127,7 +131,12 @@ def test_v2_presets_are_left_in_the_file(tmp_path: Path) -> None:
     }
     assert set(versions) == {'2.1.2', '3.0.0'}
     assert versions['2.1.2'].find('preset/name').text == 'Old'
-    assert [preset.get('name') for preset in versions['3.0.0']] == ['Windows']
+    assert [preset.get('name') for preset in versions['3.0.0']] == [
+        'Old', 'Windows']
+
+    reloaded = _store(path)
+    assert reloaded.migrated_from is None
+    assert reloaded.preset_names == ['Old', 'Windows']
 
 
 def test_same_major_version_presets_are_reused(tmp_path: Path) -> None:
