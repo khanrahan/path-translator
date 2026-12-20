@@ -218,7 +218,7 @@ class WindowMain(WindowMixin, QtWidgets.QWidget):
 
     @property
     def clipboard_enabled(self) -> bool:
-        """Get or set the checked state of the Clipboard Contents button."""
+        """The checked state of the Clipboard Contents button. Can be set."""
         return self._buttons['clipboard'].isChecked()
 
     @clipboard_enabled.setter
@@ -227,7 +227,7 @@ class WindowMain(WindowMixin, QtWidgets.QWidget):
 
     @property
     def destination(self) -> str:
-        """Get or set the destination filepath."""
+        """The destination filepath. Can be set."""
         return self._labels['destination_text'].text()
 
     @destination.setter
@@ -236,7 +236,7 @@ class WindowMain(WindowMixin, QtWidgets.QWidget):
 
     @property
     def path(self) -> str:
-        """Get or set the input path line edit."""
+        """The input path line edit. Can be set."""
         return self._line_edits['path'].text()
 
     @path.setter
@@ -245,7 +245,7 @@ class WindowMain(WindowMixin, QtWidgets.QWidget):
 
     @property
     def path_enabled(self) -> bool:
-        """Get or set the enabled state of the path line edit."""
+        """The enabled state of the path line edit. Can be set."""
         return self._line_edits['path'].isEnabled()
 
     @path_enabled.setter
@@ -254,7 +254,7 @@ class WindowMain(WindowMixin, QtWidgets.QWidget):
 
     @property
     def pattern_input(self) -> str:
-        """Get or set the input pattern."""
+        """The input pattern. Can be set."""
         return self._line_edits['pattern_input'].text()
 
     @pattern_input.setter
@@ -263,7 +263,7 @@ class WindowMain(WindowMixin, QtWidgets.QWidget):
 
     @property
     def pattern_output(self) -> str:
-        """Get or set the output pattern."""
+        """The output pattern. Can be set."""
         return self._line_edits['pattern_output'].text()
 
     @pattern_output.setter
@@ -272,7 +272,7 @@ class WindowMain(WindowMixin, QtWidgets.QWidget):
 
     @property
     def preset(self) -> str:
-        """Get or set the currently selected preset name."""
+        """The currently selected preset name. Can be set."""
         return self._buttons['preset'].text()
 
     @preset.setter
@@ -281,7 +281,7 @@ class WindowMain(WindowMixin, QtWidgets.QWidget):
 
     @property
     def presets(self) -> list[str]:
-        """Get or set a list of the available preset names."""
+        """The available preset names. Can be set."""
         return self._buttons['preset'].menu_options
 
     @presets.setter
@@ -290,7 +290,7 @@ class WindowMain(WindowMixin, QtWidgets.QWidget):
 
     @property
     def tokens_input(self) -> dict[str, str]:
-        """Get or set a dictionary of input tokens available."""
+        """The available input tokens, as a dictionary. Can be set."""
         return self._buttons['tokens_input'].token_dict
 
     @tokens_input.setter
@@ -299,7 +299,7 @@ class WindowMain(WindowMixin, QtWidgets.QWidget):
 
     @property
     def tokens_output(self) -> dict[str, str]:
-        """Get or set a dictionary of output tokens available."""
+        """The available output tokens, as a dictionary. Can be set."""
         return self._buttons['tokens_output'].token_dict
 
     @tokens_output.setter

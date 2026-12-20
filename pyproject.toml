@@ -37,7 +37,7 @@ select = [
     "W",    # pycodestyle warnings
 ]
 ignore = [
-    "ANN401",  # **kwargs: Any is required here
+    "any-type",  # **kwargs: Any is required here
 ]
 
 [tool.ruff.lint.flake8-quotes]
