@@ -1,0 +1,323 @@
+"""PyFlame Window Message Widget Module.
+
+Script Version: 3.1.0
+URL: http://www.github.com/khanrahan/
+Creation Date: 10.28.26
+Update Date: 12.14.26
+
+Description:
+    This module provides the PyFlameWindowMessage widget class for creating
+    Flame-themed message dialog windows.
+
+Credits:
+    All the credit goes to Mike Vaglienty and his incredible PyFlame Library
+    that he has very generously shared with us. You can find more information
+    about the library and its usage at http://logik-portal.com/#pyflame/
+"""
+
+
+from PySide6 import QtCore, QtGui, QtWidgets
+
+from path_translator_pyflame_button import PyFlameButton
+from path_translator_pyflame_colors import PyFlameColors
+from path_translator_pyflame_label import PyFlameLabel
+from path_translator_pyflame_window_mixin import WindowDragMixin, WindowMixin
+
+
+class PyFlameWindowMessage(WindowDragMixin, WindowMixin, QtWidgets.QDialog):
+    """Custom PyFlame Window Message Widget.
+
+    A custom dialog window with Flame-style theming that displays a message
+    to the user. The window can be used to show informational messages, errors,
+    warnings, or confirmation dialogs. The window type determines which buttons
+    are shown and the color of the side bar. The window is frameless and can
+    be dragged by clicking and dragging anywhere on the window outside the
+    message text.
+
+    Examples:
+        Error message:
+            >>> PyFlameWindowMessage.error('An error occurred', parent)
+
+        Confirmation dialog:
+            >>> if PyFlameWindowMessage.confirm(
+            ...     'Confirm Operation',
+            ...     'Are you sure you want to proceed?', parent):
+            ...     print('User confirmed')
+
+        Warning dialog:
+            >>> if PyFlameWindowMessage.warning(
+            ...     'Warning', 'This operation cannot be undone', parent):
+            ...     proceed_with_operation()
+
+        Informational message:
+            >>> PyFlameWindowMessage(
+            ...     'Information', 'message',
+            ...     'Operation completed successfully', parent).exec()
+
+    Note:
+        The window is modal and blocks interaction with other windows until
+        closed. exec() returns QDialog.Accepted when the user clicks Confirm
+        or Ok, and QDialog.Rejected when the user clicks Cancel or presses
+        Escape.
+    """
+
+    # Type hints for instance attributes
+    cancel_button: PyFlameButton | None
+    confirm_button: PyFlameButton | None
+    grid: QtWidgets.QGridLayout
+    main_label: PyFlameLabel
+    message_text_edit: QtWidgets.QTextEdit
+    message_type: str
+    ok_button: PyFlameButton | None
+
+    def __init__(
+            self,
+            message_title: str,
+            message_type: str,
+            message: str,
+            parent: QtWidgets.QWidget | None = None
+    ) -> None:
+        """Initialize the PyFlameWindowMessage instance.
+
+        Validates all parameters, stores instance variables, and initializes
+        the window properties, UI widgets, and layout. The window is centered
+        on the primary screen but not shown; call exec() to run it, or use
+        one of the confirm(), warning(), or error() class methods.
+
+        Args:
+            message_title: Text displayed in the top left of the window. Must
+                be a non-empty string.
+            message_type: Type of message window. Must be one of: 'confirm',
+                'message', 'error', or 'warning'. Determines which buttons
+                are shown and the color of the side bar. 'confirm' and
+                'warning' types show Confirm/Cancel buttons. 'message' and
+                'error' types show an Ok button.
+            message: Text to display in the message body of the window. Can
+                be an empty string. Rich text is auto-detected from the first
+                tag, so '<br/>' works and text such as 'x < 5' or
+                '<shot>_<version###>' is shown as typed. Mixing them is not
+                safe: a token before '<br/>' leaves the '<br/>' showing, and
+                one after it is lost. A known HTML tag name such as '<Title>'
+                is still treated as markup.
+            parent: Optional parent widget for the message window. If
+                provided, the window will be a child of this widget.
+
+        Raises:
+            TypeError: If message_title, message_type, or message are not
+                strings.
+            ValueError: If message_title is empty, or message_type is not
+                one of the allowed values.
+        """
+        super().__init__(parent)
+
+        # Validate parameters
+        self._check_message_title(message_title)
+        self._check_message_type(message_type)
+        self._check_message(message)
+
+        # Side bar color mapping for message types
+        self._side_bar_colors = {
+            'confirm': PyFlameColors.BG_MEDIUM.qcolor,
+            'error': PyFlameColors.WINDOW_BAR_GOLD.qcolor,
+            'message': PyFlameColors.BG_BLUE.qcolor,
+            'warning': PyFlameColors.WINDOW_BAR_RED.qcolor,
+        }
+
+        # Store instance variables
+        self.message_type = message_type
+
+        # Initialize window properties
+        self._init_window_properties()
+
+        # Initialize widgets
+        self._init_widgets(message_title, message_type, message)
+
+        # Initialize layout
+        self._init_layout(message_type)
+
+        self._center_window()
+
+    @classmethod
+    def confirm(
+            cls,
+            title: str,
+            message: str,
+            parent: QtWidgets.QWidget | None = None,
+    ) -> bool:
+        """Show a Confirm/Cancel dialog and return True if confirmed."""
+        dialog = cls(title, 'confirm', message, parent)
+        return dialog.exec() == QtWidgets.QDialog.Accepted
+
+    @classmethod
+    def warning(
+            cls,
+            title: str,
+            message: str,
+            parent: QtWidgets.QWidget | None = None,
+    ) -> bool:
+        """Show a red Confirm/Cancel dialog and return True if confirmed."""
+        dialog = cls(title, 'warning', message, parent)
+        return dialog.exec() == QtWidgets.QDialog.Accepted
+
+    @classmethod
+    def error(
+            cls,
+            message: str,
+            parent: QtWidgets.QWidget | None = None,
+            title: str = 'Error',
+    ) -> None:
+        """Show an error dialog with an Ok button."""
+        cls(title, 'error', message, parent).exec()
+
+    def _init_widgets(
+            self,
+            message_title: str,
+            message_type: str,
+            message: str
+    ) -> None:
+        """Initialize UI widgets.
+
+        Args:
+            message_title: Text to display in the main label.
+            message_type: Type of message window ('confirm', 'warning',
+                'message', or 'error').
+            message: Text to display in the message text edit.
+        """
+        self.grid = QtWidgets.QGridLayout()
+
+        self.main_label = PyFlameLabel(message_title, 'normal', label_width=500)
+        self.main_label.setStyleSheet(f"""
+            color: {PyFlameColors.TEXT_PRIMARY};
+            font: 18px 'Discreet'""")
+
+        # QTextEdit(message) always parses HTML. setText() detects it instead.
+        self.message_text_edit = QtWidgets.QTextEdit()
+        self.message_text_edit.setText(message)
+        # Read only rather than disabled, so the scroll bar still works.
+        self.message_text_edit.setReadOnly(True)
+        self.message_text_edit.setFocusPolicy(QtCore.Qt.ClickFocus)
+        self.message_text_edit.setStyleSheet(WindowMixin.TEXT_EDIT_STYLESHEET)
+
+        # Create buttons based on message type
+        if message_type in ('confirm', 'warning'):
+            self.confirm_button = PyFlameButton(
+                'Confirm', button_color='blue', button_width=110)
+            self.confirm_button.clicked.connect(self.accept)
+            self.cancel_button = PyFlameButton('Cancel', button_width=110)
+            self.cancel_button.clicked.connect(self.reject)
+            self.ok_button = None
+        else:
+            self.ok_button = PyFlameButton(
+                'Ok', button_color='blue', button_width=110)
+            self.ok_button.clicked.connect(self.accept)
+            self.confirm_button = None
+            self.cancel_button = None
+
+    def _init_window_properties(self) -> None:
+        """Initialize window properties.
+
+        Sets window flags, size, stylesheet, and modality.
+
+        Notes:
+            Setting WindowModality to ApplicationModal blocks all interaction
+            with Flame until the dialog is closed.
+        """
+        self.setFixedSize(500, 330)
+        self.setStyleSheet(f"""
+            background-color: {PyFlameColors.BG_DARKER}""")
+        self.setWindowFlags(
+            QtCore.Qt.Dialog | QtCore.Qt.FramelessWindowHint)
+        # Set window modality to application
+        self.setWindowModality(QtCore.Qt.ApplicationModal)
+
+    def _init_layout(self, message_type: str) -> None:
+        """Initialize layout.
+
+        Adds all widgets to the grid layout and sets the layout on the
+        window.
+
+        Args:
+            message_type: Type of message window ('confirm', 'warning',
+                'message', or 'error'). Determines which buttons are added
+                to the layout.
+        """
+        self.grid.addWidget(self.main_label, 0, 0)
+        self.grid.setRowMinimumHeight(1, 30)
+        self.grid.addWidget(self.message_text_edit, 2, 0, 4, 8)
+        self.grid.setRowMinimumHeight(9, 30)
+
+        if message_type in ('confirm', 'warning'):
+            self.grid.addWidget(self.cancel_button, 10, 5)
+            self.grid.addWidget(self.confirm_button, 10, 6)
+        else:
+            self.grid.addWidget(self.ok_button, 10, 6)
+
+        self.grid.setRowMinimumHeight(11, 30)
+        self.setLayout(self.grid)
+
+    def _check_message_title(self, message_title: str) -> None:
+        """Validate message_title parameter.
+
+        Args:
+            message_title: Window title to validate.
+
+        Raises:
+            TypeError: If message_title is not a string.
+            ValueError: If message_title is empty.
+        """
+        if not isinstance(message_title, str):
+            raise TypeError(
+                f'message_title must be a string, got {type(message_title).__name__}')
+        if not message_title:
+            raise ValueError('message_title cannot be empty')
+
+    def _check_message_type(self, message_type: str) -> None:
+        """Validate message_type parameter.
+
+        Args:
+            message_type: Message type to validate.
+
+        Raises:
+            TypeError: If message_type is not a string.
+            ValueError: If message_type is not one of the allowed values.
+        """
+        if not isinstance(message_type, str):
+            raise TypeError(
+                f'message_type must be a string, got {type(message_type).__name__}')
+        if message_type not in ('confirm', 'message', 'error', 'warning'):
+            raise ValueError(
+                f'message_type must be one of: confirm, message, error, warning. '
+                f'Got {message_type}')
+
+    def _check_message(self, message: str) -> None:
+        """Validate message parameter.
+
+        Args:
+            message: Message text to validate.
+
+        Raises:
+            TypeError: If message is not a string.
+        """
+        if not isinstance(message, str):
+            raise TypeError(
+                f'message must be a string, got {type(message).__name__}')
+
+    def paintEvent(self, event: QtGui.QPaintEvent) -> None:
+        """Handle paint events for custom window drawing.
+
+        Draws the colored side bar and horizontal line below the title based
+        on the message_type setting.
+
+        Args:
+            event: Paint event information from Qt.
+        """
+        painter = QtGui.QPainter(self)
+
+        line_color = self._side_bar_colors[self.message_type]
+
+        painter.setPen(QtGui.QPen(line_color, 6, QtCore.Qt.SolidLine))
+        painter.drawLine(0, 0, 0, 330)
+
+        painter.setPen(QtGui.QPen(
+            PyFlameColors.BG_MEDIUM.qcolor, .5, QtCore.Qt.SolidLine))
+        painter.drawLine(0, 40, 500, 40)
