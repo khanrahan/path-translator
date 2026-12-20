@@ -18,8 +18,3 @@
   `tests/test_destination.py` pins this.
 - When the input pattern doesn't match, the input tokens are empty, so the destination
   is just the output text (e.g. `/mnt/`) and Ok will go there.
-
-## Menu check
-
-- The selection is ignored. The menu shows when any selected item is a folder, even
-  with files selected too (`scope_selection_media_hub` uses `any`).
